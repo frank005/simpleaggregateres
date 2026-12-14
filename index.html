@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en" data-skin="plain">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Aggregate Resolution Tester</title>
+    <link rel="icon" href="assets/agora-logo.svg" type="image/svg+xml" />
+    <script>
+        (function () {
+            var s = localStorage.getItem('aggres-skin');
+            document.documentElement.setAttribute('data-skin', s === 'agora' ? 'agora' : 'plain');
+        })();
+    </script>
+    <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<div class="app">
+    <header class="top">
+        <div class="brand">
+            <img class="logo" src="assets/agora-logo.svg" alt="Agora" />
+            <div>
+                <h1>Aggregate Resolution Tester</h1>
+                <p class="sub">Change resolutions, see how the streams look and which aggregate-resolution tier each user falls into.</p>
+            </div>
+        </div>
+        <button type="button" id="skinToggle" class="btn ghost small"></button>
+    </header>
+
+    <div class="layout">
+        <!-- ============ Settings ============ -->
+        <aside class="side">
+            <section class="card">
+                <h2>Call type</h2>
+                <div id="presets" class="pills" role="group" aria-label="Call type"></div>
+            </section>
+
+            <section class="card">
+                <div class="card-head">
+                    <h2>Hosts <span id="hostCount" class="muted"></span></h2>
+                    <div class="row gap-s">
+                        <label class="inline muted" title="Set every host to this resolution">All
+                            <select id="allRes" class="mini"></select>
+                        </label>
+                        <button type="button" id="addHost" class="btn small">+ Host</button>
+                    </div>
+                </div>
+                <ul id="hostList" class="host-list"></ul>
+            </section>
+
+            <section class="card">
+                <div class="card-head">
+                    <h2>Screen share</h2>
+                    <label class="switch"><input type="checkbox" id="ssOn" /><span></span></label>
+                </div>
+                <div class="field-row">
+                    <label for="ssRes">Resolution</label>
+                    <select id="ssRes"></select>
+                </div>
+                <p class="hint">Shared by Host 1. Everyone else subscribes to it.</p>
+            </section>
+
+            <section class="card">
+                <h2>Audience <span class="muted">(calculation only)</span></h2>
+                <div class="field-row">
+                    <label for="audience">Audience members</label>
+                    <input type="number" id="audience" min="0" step="1" />
+                </div>
+                <div class="field-row">
+                    <label for="audMode">Type</label>
+                    <select id="audMode">
+                        <option value="ils">Interactive Live Streaming</option>
+                        <option value="bs">Broadcast Streaming</option>
+                    </select>
+                </div>
+                <p class="hint">Only one viewer actually joins. The audience count sets how many users the calculation counts.</p>
+            </section>
+
+            <section class="card">
+                <div class="card-head">
+                    <h2>Connection</h2>
+                    <span id="liveBadge" class="badge-live">Offline</span>
+                </div>
+                <div class="field-row">
+                    <label for="appId">App ID</label>
+                    <input type="text" id="appId" autocomplete="off" spellcheck="false" placeholder="Agora App ID" />
+                </div>
+                <div class="field-row">
+                    <label for="appCert">App certificate <span class="muted">(optional)</span></label>
+                    <input type="password" id="appCert" autocomplete="off" placeholder="Only if tokens are on" />
+                </div>
+                <div class="field-row">
+                    <label for="channel">Channel</label>
+                    <input type="text" id="channel" spellcheck="false" />
+                </div>
+                <div class="field-row two">
+                    <div>
+                        <label for="source">Host video</label>
+                        <select id="source">
+                            <option value="pattern">Test pattern</option>
+                            <option value="camera">Camera</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="ssSource">Screen share</label>
+                        <select id="ssSource">
+                            <option value="pattern">Test slide</option>
+                            <option value="screen">My screen</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row gap-s">
+                    <button type="button" id="joinBtn" class="btn primary grow">Join</button>
+                    <button type="button" id="leaveBtn" class="btn grow" disabled>Leave</button>
+                </div>
+                <p class="hint">The certificate stays in this tab only. Tokens are made in the browser, so use a test project.</p>
+                <div id="log" class="log" aria-live="polite"></div>
+            </section>
+        </aside>
+
+        <!-- ============ Main ============ -->
+        <main class="main">
+            <section class="card">
+                <div class="card-head">
+                    <h2>Aggregate resolution</h2>
+                    <button type="button" id="copySummary" class="btn ghost small">Copy summary</button>
+                </div>
+                <div id="headline" class="headline"></div>
+                <table class="agg">
+                    <thead><tr><th>User</th><th>Subscribes to</th><th class="num">Aggregate px</th><th class="tiercell" id="tierHead">Tier</th></tr></thead>
+                    <tbody id="aggBody"></tbody>
+                </table>
+                <p class="hint">Each user is billed at the tier of the <b>sum</b> of the video streams they subscribe to. A user with no video is billed at the audio rate. Hover a pixel count to see the math.</p>
+            </section>
+
+            <section class="card stage-card">
+                <div class="card-head wrap">
+                    <h2>Stage <span id="stageMode" class="muted"></span></h2>
+                    <div class="row gap-m wrap">
+                        <div class="seg" role="group" aria-label="Layout">
+                            <button type="button" data-layout="grid">Grid</button>
+                            <button type="button" data-layout="speaker">Speaker</button>
+                        </div>
+                        <div class="seg" role="group" aria-label="Fit">
+                            <button type="button" data-fit="contain">Fit</button>
+                            <button type="button" data-fit="cover">Fill</button>
+                        </div>
+                        <label class="inline muted">Tile size
+                            <input type="range" id="tileSize" min="140" max="1280" step="10" />
+                        </label>
+                        <label class="inline muted"><input type="checkbox" id="showStats" /> Stats</label>
+                    </div>
+                </div>
+                <div id="stage" class="stage"></div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<script src="https://download.agora.io/sdk/release/AgoraRTC_N.js"></script>
+<script src="js/pako.min.js"></script>
+<script src="js/AccessToken2.js"></script>
+<script src="js/RtcTokenBuilder2.js"></script>
+<script src="js/pricing.js"></script>
+<script src="js/scenario.js"></script>
+<script src="js/live.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
