@@ -320,7 +320,7 @@
         $('tileSize').value = state.ui.tileMin;
         $('showStats').checked = state.ui.stats;
         const skin = document.documentElement.getAttribute('data-skin');
-        $('skinToggle').textContent = 'Skin: ' + (skin === 'agora' ? 'Agora' : 'Plain');
+        $('skinToggle').textContent = 'Skin: ' + ({ plain: 'Plain', agora: 'Agora', cat: 'Cat 🐱' }[skin] || 'Plain');
     }
 
     // ------------------------------------------------------------------
@@ -453,7 +453,9 @@
     $('showStats').addEventListener('change', e => { state.ui.stats = e.target.checked; save(); renderStage(); });
 
     $('skinToggle').addEventListener('click', () => {
-        const next = document.documentElement.getAttribute('data-skin') === 'agora' ? 'plain' : 'agora';
+        const order = ['plain', 'agora', 'cat'];
+        const cur = order.indexOf(document.documentElement.getAttribute('data-skin'));
+        const next = order[(cur + 1) % order.length];
         document.documentElement.setAttribute('data-skin', next);
         localStorage.setItem('aggres-skin', next);
         renderUiControls();

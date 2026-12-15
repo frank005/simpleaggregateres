@@ -64,6 +64,54 @@
     background-attachment: fixed;
 }
 
+/* ---------- Cat skin: ginger + cream, paw prints, ears on every card ---------- */
+[data-skin="cat"] {
+    --bg: #fff4e6;
+    --surface: #fffdf9;
+    --surface-2: #fdeedc;
+    --ink: #3d2a1d;
+    --muted: #8c705b;
+    --line: #f2dcc3;
+    --line-strong: #e7c29c;
+    --brand: #f08a24;
+    --brand-ink: #ffffff;
+    --input: #fffdf9;
+    --stage-bg: #2e1f15;
+    --radius: 20px;
+    --radius-sm: 12px;
+    --pill: 999px;
+    --font: ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", system-ui, sans-serif;
+    --good: #5fae6e;
+    --bad: #d9534f;
+
+    --t-audio: #b5a596;
+    --t-hd: #6fb1e6;      /* blue eyes */
+    --t-fullhd: #7fcf9c;  /* green eyes */
+    --t-2k: #f4ad3d;      /* ginger */
+    --t-2kplus: #e47fae;  /* pink nose */
+    accent-color: #f08a24;
+}
+[data-skin="cat"] body {
+    background-color: var(--bg);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='%23f08a24' fill-opacity='0.07'%3E%3Cg transform='translate(22 26) rotate(-18)'%3E%3Cellipse cx='0' cy='10' rx='9' ry='7.5'/%3E%3Ccircle cx='-9' cy='-2' r='3.6'/%3E%3Ccircle cx='-3' cy='-7' r='3.6'/%3E%3Ccircle cx='4' cy='-7' r='3.6'/%3E%3Ccircle cx='10' cy='-2' r='3.6'/%3E%3C/g%3E%3Cg transform='translate(84 84) rotate(20)'%3E%3Cellipse cx='0' cy='10' rx='9' ry='7.5'/%3E%3Ccircle cx='-9' cy='-2' r='3.6'/%3E%3Ccircle cx='-3' cy='-7' r='3.6'/%3E%3Ccircle cx='4' cy='-7' r='3.6'/%3E%3Ccircle cx='10' cy='-2' r='3.6'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+[data-skin="cat"] .brand::before { content: "🐱"; font-size: 30px; line-height: 1; }
+[data-skin="cat"] h1::after { content: " 🐾"; font-size: .8em; }
+[data-skin="cat"] .card { position: relative; box-shadow: 0 3px 0 var(--line); }
+[data-skin="cat"] .card::before,
+[data-skin="cat"] .card::after {
+    content: ""; position: absolute; top: -13px; width: 26px; height: 14px;
+    background: var(--line-strong); clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+[data-skin="cat"] .card::before { left: 22px; }
+[data-skin="cat"] .card::after { left: 56px; }
+[data-skin="cat"] .stage-card:fullscreen::before, [data-skin="cat"] .stage-card:fullscreen::after { display: none; }
+[data-skin="cat"] .side, [data-skin="cat"] .main { gap: 22px; }
+[data-skin="cat"] .btn.primary:hover:not(:disabled) { animation: cat-wiggle .35s ease-in-out; }
+@keyframes cat-wiggle { 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
+[data-skin="cat"] .stage .empty::after { content: " 🐈 (just a cat)"; }
+@media (prefers-reduced-motion: reduce) { [data-skin="cat"] .btn.primary:hover { animation: none; } }
+
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { background: var(--bg); }
