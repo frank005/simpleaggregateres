@@ -281,9 +281,44 @@
         if (used.has(sp)) { if (!sp.timer || sp.fps !== fps) sp.start(fps); } else sp.stop();
     }
 
+    // Status bar: the viewer's (an audience member's) aggregate, streams, tier and receive bitrate.
+    function updateStatusBar(live, st) {
+        const want = desiredTiles();
+        const configured = want.reduce((a, t) => a + P.pixels(t.res), 0);
+        let streams = 0, px = 0, bps = 0;
+        const parts = [];
+        if (live) {
+            const remotes = Live.viewer ? Live.viewer.remotes : new Map();
+            want.forEach(t => {
+                if (!remotes.has(t.uid)) return;
+                const rx = st.remote[t.uid] || {};
+                const w = rx.receiveResolutionWidth, h = rx.receiveResolutionHeight;
+                streams++;
+                px += w && h ? w * h : P.pixels(t.res);
+                parts.push(w && h ? w + '×' + h : S.dims(t.res));
+                bps += rx.receiveBitrate || 0;
+            });
+        } else {
+            streams = want.length;
+            px = configured;
+            want.forEach(t => parts.push(S.dims(t.res)));
+        }
+        const tier = P.tierFor(px);
+        const rate = !live ? '–' : bps >= 1e6 ? (bps / 1e6).toFixed(2) + ' Mbps' : Math.round(bps / 1000) + ' kbps';
+        const diff = live && px !== configured
+            ? `<span class="note">configured ${S.fmtPx(configured)} px → ${esc(P.tierFor(configured).label)}</span>` : '';
+        $('statusBar').innerHTML =
+            `<span class="who">${live ? 'Viewer (live)' : 'Viewer (preview)'}</span>` +
+            `<span><span class="k">Video streams</span><span class="v">${streams}</span></span>` +
+            `<span title="${esc(parts.join(' + ') || 'no video')}"><span class="k">Aggregate</span><span class="v">${S.fmtPx(px)} px</span></span>` +
+            `<span><span class="k">Tier</span><span class="tier ${tier.key}">${esc(tier.label)}</span></span>` +
+            `<span><span class="k">Receive</span><span class="v">${rate}</span></span>` + diff;
+    }
+
     function updateStats() {
         const live = Live.status === 'live';
         const st = live ? Live.stats() : null;
+        updateStatusBar(live, st);
         const dpr = window.devicePixelRatio || 1;
         tiles.forEach(el => {
             const t = el._t;
