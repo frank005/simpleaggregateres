@@ -16,7 +16,7 @@
     const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })();
     const state = {
         sc: S.normalize(saved.sc || S.DEFAULT_SCENARIO),
-        ui: Object.assign({ fit: 'contain', tileMin: 360, stats: true }, saved.ui, { layout: LAYOUTS.includes(saved.view) ? saved.view : 'around' }),
+        ui: Object.assign({ fit: 'contain', tileMin: 360, stats: true, fps: 30 }, saved.ui, { layout: LAYOUTS.includes(saved.view) ? saved.view : 'around' }),
         conn: Object.assign({ appId: '', channel: 'aggres-' + Math.floor(1000 + Math.random() * 9000), source: 'pattern', ssSource: 'pattern' }, saved.conn)
     };
     const hostsOff = new Set();   // hosts the user left by hand while live
@@ -268,16 +268,17 @@
     // Run a pattern only when something uses it (preview tile or a live pattern track).
     function managePatterns(want) {
         const live = Live.status !== 'idle';
+        const fps = state.ui.fps;
         const used = new Set();
         if (!live) want.forEach(t => used.add(t.pattern));
         if (live && state.conn.source === 'pattern') Object.keys(Live.hosts).forEach(i => used.add(Live.hostPattern(Number(i))));
         if (live && Live.screen && state.conn.ssSource === 'pattern') used.add(Live.screenPattern());
         for (let i = 0; i < S.MAX_HOSTS; i++) {
             const p = Live.hostPattern(i);
-            if (used.has(p)) { if (!p.timer) p.start(15); } else p.stop();
+            if (used.has(p)) { if (!p.timer || p.fps !== fps) p.start(fps); } else p.stop();
         }
         const sp = Live.screenPattern();
-        if (used.has(sp)) { if (!sp.timer) sp.start(15); } else sp.stop();
+        if (used.has(sp)) { if (!sp.timer || sp.fps !== fps) sp.start(fps); } else sp.stop();
     }
 
     function updateStats() {
@@ -291,7 +292,7 @@
             let lines;
             if (!live) {
                 const R = P.RESOLUTIONS[t.res];
-                lines = [`source ${R.w}×${R.h} (not encoded)`, shown];
+                lines = [`source ${R.w}×${R.h} ${state.ui.fps}fps (not encoded)`, shown];
             } else {
                 const rx = st.remote[t.uid];
                 const tx = t.hostIdx >= 0 ? st.hosts[t.hostIdx] : st.screen;
@@ -315,6 +316,7 @@
     function renderUiControls() {
         document.querySelectorAll('[data-layout]').forEach(b => b.setAttribute('aria-pressed', b.dataset.layout === state.ui.layout));
         document.querySelectorAll('[data-fit]').forEach(b => b.setAttribute('aria-pressed', b.dataset.fit === state.ui.fit));
+        document.querySelectorAll('[data-fps]').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.fps) === state.ui.fps));
         $('tileSize').value = state.ui.tileMin;
         $('showStats').checked = state.ui.stats;
         const skin = document.documentElement.getAttribute('data-skin');
@@ -429,7 +431,7 @@
             source: state.conn.source,
             screenSource: state.conn.ssSource,
             audienceMode: sc.audienceMode,
-            fps: 15
+            fps: state.ui.fps
         }, sc.hosts.slice(), sc.screenshare && sc.hosts.length > 0, sc.screenshareRes);
     });
     $('leaveBtn').addEventListener('click', () => Live.leave());
@@ -439,6 +441,11 @@
     }));
     document.querySelectorAll('[data-fit]').forEach(b => b.addEventListener('click', () => {
         state.ui.fit = b.dataset.fit; save(); renderUiControls(); renderStage();
+    }));
+    document.querySelectorAll('[data-fps]').forEach(b => b.addEventListener('click', () => {
+        state.ui.fps = Number(b.dataset.fps); save(); renderUiControls();
+        Live.setFps(state.ui.fps);
+        renderStage();
     }));
     $('tileSize').addEventListener('input', e => {
         state.ui.tileMin = Number(e.target.value); save(); renderStage();

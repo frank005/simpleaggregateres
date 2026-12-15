@@ -17,9 +17,19 @@
 
     const UID = { host: i => 1001 + i, screen: 2001, viewer: 3001 };
 
+    // 30 fps needs roughly 1.5x the 15 fps bitrate (same ratio as Agora's preset table).
+    function kbps(res, fps) {
+        return Math.round((KBPS[res] || 1000) * (fps >= 30 ? 1.5 : 1));
+    }
     function enc(res, fps) {
         const r = RES[res];
-        return { width: r.w, height: r.h, frameRate: fps, bitrateMax: KBPS[res] || 1000 };
+        return { width: r.w, height: r.h, frameRate: fps, bitrateMax: kbps(res, fps) };
+    }
+    function customTrack(p, res, fps) {
+        p.setRes(res);
+        p.start(fps);
+        const max = kbps(res, fps);
+        return root.AgoraRTC.createCustomVideoTrack({ mediaStreamTrack: p.newTrack(), bitrateMax: max, bitrateMin: Math.round(max / 4) });
     }
 
     // -------------------------------------------------------------------
@@ -217,10 +227,7 @@
         if (Live.cfg.source === 'camera') {
             return root.AgoraRTC.createCameraVideoTrack({ encoderConfig: enc(res, fps) });
         }
-        const p = hostPattern(i);
-        p.setRes(res);
-        p.start(fps);
-        return root.AgoraRTC.createCustomVideoTrack({ mediaStreamTrack: p.newTrack(), bitrateMax: KBPS[res], bitrateMin: Math.round(KBPS[res] / 4) });
+        return customTrack(hostPattern(i), res, fps);
     }
 
     async function makeScreenTrack(res) {
@@ -230,17 +237,14 @@
             track.on('track-ended', () => Live.setScreen(false));
             return track;
         }
-        const p = screenPattern();
-        p.setRes(res);
-        p.start(fps);
-        return root.AgoraRTC.createCustomVideoTrack({ mediaStreamTrack: p.newTrack(), bitrateMax: KBPS[res], bitrateMin: Math.round(KBPS[res] / 4) });
+        return customTrack(screenPattern(), res, fps);
     }
 
     function viewerLevel() { return Live.cfg.audienceMode === 'bs' ? 1 : 2; }
 
     Live.join = async function (cfg, hostRes, screenOn, screenRes) {
         if (Live.status !== 'idle') return;
-        Live.cfg = Object.assign({ fps: 15, source: 'pattern', screenSource: 'pattern', audienceMode: 'ils' }, cfg);
+        Live.cfg = Object.assign({ fps: 30, source: 'pattern', screenSource: 'pattern', audienceMode: 'ils' }, cfg);
         Live.status = 'joining';
         changed();
         try {
@@ -313,9 +317,9 @@
         });
     };
 
-    async function applyRes(i, res) {
+    async function applyRes(i, res, force) {
         const h = Live.hosts[i];
-        if (!h || !h.track || h.res === res) { hostPattern(i).setRes(res); return; }
+        if (!h || !h.track || (h.res === res && !force)) { hostPattern(i).setRes(res); return; }
         h.res = res;
         if (Live.cfg.source === 'camera') {
             await h.track.setEncoderConfiguration(enc(res, Live.cfg.fps));
@@ -328,7 +332,7 @@
             h.track = next;
             await h.client.publish(next);
         }
-        Live.onLog('info', `Host ${i + 1} → ${RES[res].label}`);
+        Live.onLog('info', `Host ${i + 1} → ${RES[res].label} @ ${Live.cfg.fps} fps`);
         changed();
     }
 
@@ -336,7 +340,7 @@
         return enqueue('Host ' + (i + 1), () => applyRes(i, res));
     };
 
-    Live.setScreen = function (on, res) {
+    Live.setScreen = function (on, res, force) {
         return enqueue('Screen share', async () => {
             const s = Live.screen;
             if (!on || Live.status !== 'live') {
@@ -347,7 +351,8 @@
                 changed();
                 return;
             }
-            if (s && s.res === res) return;
+            if (s && s.res === res && !force) return;
+            if (s && !s.track) return;
             if (s && Live.cfg.screenSource === 'screen' && s.track.setEncoderConfiguration) {
                 await s.track.setEncoderConfiguration(enc(res, Live.cfg.fps));
                 s.res = res;
@@ -373,9 +378,21 @@
                     throw e;
                 }
             }
-            Live.onLog('info', `Screen share publishing ${RES[res].label}`);
+            Live.onLog('info', `Screen share publishing ${RES[res].label} @ ${Live.cfg.fps} fps`);
             changed();
         });
+    };
+
+    // Change the frame rate of every publisher in place.
+    Live.setFps = function (fps) {
+        if (!Live.cfg || Live.cfg.fps === fps) return;
+        Live.cfg.fps = fps;
+        if (Live.status !== 'live') return;
+        Object.keys(Live.hosts).forEach(k => {
+            const i = Number(k);
+            enqueue('Host ' + (i + 1), () => Live.hosts[i] && applyRes(i, Live.hosts[i].res, true));
+        });
+        if (Live.screen) Live.setScreen(true, Live.screen.res, true);
     };
 
     Live.setAudienceMode = async function (mode) {
