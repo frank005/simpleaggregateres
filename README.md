@@ -38,7 +38,7 @@ There is no build step. Tests: `node test/scenario.test.js`.
 
 ### Connection
 
-App ID, plus an optional App Certificate. When a certificate is given, tokens are generated in the browser, using the token builder from simplebroadcaster. The certificate is kept in sessionStorage only, so use a test project. UIDs: hosts `1001+`, screen share `2001`, viewer `3001`. Hosts publish video only (no audio, so there is no echo) and don't subscribe to each other. The aggregate panel models billing, not this tab's real usage.
+App ID, plus an optional App Certificate. When a certificate is given, tokens are generated in the browser, using the token builder from simplebroadcaster. The App ID and certificate are saved in this browser's localStorage, never in the repo. Clearing the field removes the saved certificate. Use a test project. UIDs: hosts `1001+`, screen share `2001`, viewer `3001`. Hosts publish video only (no audio, so there is no echo) and don't subscribe to each other. The aggregate panel models billing, not this tab's real usage.
 
 ## How the tiers are calculated
 

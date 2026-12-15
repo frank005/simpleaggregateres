@@ -9,7 +9,7 @@
     const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
     // ------------------------------------------------------------------
-    // State (persisted in localStorage; the certificate in sessionStorage)
+    // State (persisted in localStorage, including the certificate)
     // ------------------------------------------------------------------
     const KEY = 'aggres-state-v1';
     const LAYOUTS = ['around', 'bottom', 'wrap', 'grid'];
@@ -67,7 +67,7 @@
         $('audience').value = sc.audience;
         $('audMode').value = sc.audienceMode;
         $('appId').value = state.conn.appId;
-        $('appCert').value = sessionStorage.getItem('aggres-cert') || '';
+        $('appCert').value = localStorage.getItem('aggres-cert') || sessionStorage.getItem('aggres-cert') || '';
         $('channel').value = state.conn.channel;
         $('source').value = state.conn.source;
         $('ssSource').value = state.conn.ssSource;
@@ -407,7 +407,10 @@
             save();
         });
     });
-    $('appCert').addEventListener('change', e => sessionStorage.setItem('aggres-cert', e.target.value.trim()));
+    $('appCert').addEventListener('change', e => {
+        const v = e.target.value.trim();
+        if (v) localStorage.setItem('aggres-cert', v); else localStorage.removeItem('aggres-cert');
+    });
 
     $('joinBtn').addEventListener('click', () => {
         const appId = $('appId').value.trim();
