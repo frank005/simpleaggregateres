@@ -186,15 +186,36 @@ table.agg { width: 100%; border-collapse: collapse; font-size: 13px; }
 .agg tr.audience td { background: var(--surface-2); }
 .agg .tiercell { width: 34%; }
 
-/* Stage */
+/* Stage
+ * Three slots: .feat (active speaker), .side (column to its right, "Around"
+ * only) and .below. app.js decides which tile goes where and sizes them.
+ */
 .stage {
     --tile-min: 360px;
     --fit: contain;
-    display: grid; gap: 8px;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--tile-min)), 1fr));
+    --feat-w: 100%;
+    --side-w: 0px;
+    --gap: 8px;
+    display: grid; gap: var(--gap); justify-content: center;
+    grid-template-columns: minmax(0, var(--feat-w)) var(--side-w);
+    grid-template-areas: "feat side" "below below";
     background: var(--stage-bg); border-radius: var(--radius-sm); padding: 8px; min-height: 240px;
 }
-.stage.speaker .tile.featured { grid-column: 1 / -1; order: -1; }
+.stage .feat { grid-area: feat; min-width: 0; }
+.stage .side { grid-area: side; display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+.stage .below { grid-area: below; min-width: 0; display: grid; gap: var(--gap);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--tile-min)), 1fr)); }
+.stage .feat:empty, .stage .side:empty, .stage .below:empty { display: none; }
+.stage.l-grid, .stage.l-wrap, .stage.l-bottom { grid-template-columns: minmax(0, 1fr); grid-template-areas: "feat" "below"; }
+.stage .feat .tile { width: min(100%, var(--feat-w)); margin: 0 auto; }
+.stage.l-around .feat .tile { width: 100%; }
+/* Bottom: one row under the speaker, scrolls sideways */
+.stage.l-bottom .below { display: flex; overflow-x: auto; justify-content: safe center; padding-bottom: 2px; }
+.stage.l-bottom .below .tile { flex: 0 0 var(--tile-min); }
+
+/* Full screen: the whole stage card, so the controls stay reachable */
+.stage-card:fullscreen { border-radius: 0; border: 0; padding: 12px 16px; overflow: auto; display: flex; flex-direction: column; background: var(--surface); }
+.stage-card:fullscreen .stage { flex: 1; align-content: start; }
 .tile { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 6px; overflow: hidden; }
 .tile .body { position: absolute; inset: 0; }
 .tile .body > div, .tile canvas, .tile video { width: 100% !important; height: 100% !important; }
@@ -207,4 +228,4 @@ table.agg { width: 100%; border-collapse: collapse; font-size: 13px; }
 .tile .stats { bottom: 6px; font: 10.5px/1.45 ui-monospace, Menlo, monospace; white-space: pre; }
 .stage.hide-stats .tile .stats { display: none; }
 .tile .wait { position: absolute; inset: 0; display: grid; place-items: center; color: #888; font-size: 12px; }
-.stage .empty { grid-column: 1 / -1; color: #888; text-align: center; padding: 60px 0; }
+.stage .empty { grid-area: below; color: #888; text-align: center; padding: 60px 0; }

@@ -20,7 +20,12 @@ There is no build step. Tests: `node test/scenario.test.js`.
 - **Hosts:** set each host's resolution, or use **All** to change every host at once. While you're live, every row has its own Join/Leave button.
 - **Screen share:** on/off and a resolution. Host 1 shares it, and all other hosts and the audience subscribe to it.
 - **Audience:** the count is used **only for the calculation**. A single viewer client actually joins, to show you what the audience receives.
-- **Stage:** Grid or Speaker layout, Fit or Fill, a tile-size slider, and a stats overlay. The overlay shows the source/sent/received resolution and the size the tile is drawn at, in CSS and device pixels.
+- **Stage layouts** (the first tile is the active speaker: the screen share if it's on, otherwise Host 1):
+  - **Around** (the default): the speaker, a column of tiles to its right, then the rest below.
+  - **Bottom**: the speaker with one row of tiles underneath that scrolls sideways.
+  - **Wrap**: the speaker full width, with tiles wrapping below.
+  - **Grid**: all tiles the same size.
+- **Stage controls:** Fit or Fill, a tile-size slider, **Full screen** (Esc to exit; the layout controls stay visible), and a stats overlay. The overlay shows the source/sent/received resolution and the size the tile is drawn at, in CSS and device pixels.
 - **Before joining**, the stage shows a local preview of the test patterns at their exact resolutions. **After joining**, it shows the real encoded streams the viewer receives.
 - **Skin:** *Plain* (the default) is neutral, so the UI doesn't affect how the video looks. *Agora* uses the agora.io design tokens (the same ones as Audience-Pricing-Calculator).
 - **Copy summary** copies a plain-text breakdown you can paste into Slack or a doc.

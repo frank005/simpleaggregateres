@@ -137,8 +137,10 @@
                     <h2>Stage <span id="stageMode" class="muted"></span></h2>
                     <div class="row gap-m wrap">
                         <div class="seg" role="group" aria-label="Layout">
-                            <button type="button" data-layout="grid">Grid</button>
-                            <button type="button" data-layout="speaker">Speaker</button>
+                            <button type="button" data-layout="around" title="Active speaker with tiles to the right, then below">Around</button>
+                            <button type="button" data-layout="bottom" title="Active speaker with one row of tiles underneath">Bottom</button>
+                            <button type="button" data-layout="wrap" title="Active speaker full width, tiles wrap below">Wrap</button>
+                            <button type="button" data-layout="grid" title="All tiles the same size">Grid</button>
                         </div>
                         <div class="seg" role="group" aria-label="Fit">
                             <button type="button" data-fit="contain">Fit</button>
@@ -148,9 +150,10 @@
                             <input type="range" id="tileSize" min="140" max="1280" step="10" />
                         </label>
                         <label class="inline muted"><input type="checkbox" id="showStats" /> Stats</label>
+                        <button type="button" id="fsBtn" class="btn small" title="Full screen (Esc to exit)">⛶ Full screen</button>
                     </div>
                 </div>
-                <div id="stage" class="stage"></div>
+                <div id="stage" class="stage"><div class="feat"></div><div class="side"></div><div class="below"></div></div>
             </section>
         </main>
     </div>

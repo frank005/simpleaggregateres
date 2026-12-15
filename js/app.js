@@ -12,16 +12,17 @@
     // State (persisted in localStorage; the certificate in sessionStorage)
     // ------------------------------------------------------------------
     const KEY = 'aggres-state-v1';
+    const LAYOUTS = ['around', 'bottom', 'wrap', 'grid'];
     const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })();
     const state = {
         sc: S.normalize(saved.sc || S.DEFAULT_SCENARIO),
-        ui: Object.assign({ layout: 'grid', fit: 'contain', tileMin: 360, stats: true }, saved.ui),
+        ui: Object.assign({ fit: 'contain', tileMin: 360, stats: true }, saved.ui, { layout: LAYOUTS.includes(saved.view) ? saved.view : 'around' }),
         conn: Object.assign({ appId: '', channel: 'aggres-' + Math.floor(1000 + Math.random() * 9000), source: 'pattern', ssSource: 'pattern' }, saved.conn)
     };
     const hostsOff = new Set();   // hosts the user left by hand while live
 
     function save() {
-        localStorage.setItem(KEY, JSON.stringify({ sc: state.sc, ui: state.ui, conn: state.conn }));
+        localStorage.setItem(KEY, JSON.stringify({ sc: state.sc, ui: state.ui, view: state.ui.layout, conn: state.conn }));
     }
 
     const resOptions = sel => S.RES_KEYS.map(k =>
@@ -168,7 +169,6 @@
         const sc = state.sc;
         const list = sc.hosts.map((res, i) => ({ key: 'h' + i, label: 'Host ' + (i + 1), res, uid: Live.UID.host(i), pattern: Live.hostPattern(i), hostIdx: i }));
         if (sc.screenshare && sc.hosts.length) list.unshift({ key: 'ss', label: 'Screen share', res: sc.screenshareRes, uid: Live.UID.screen, pattern: Live.screenPattern(), hostIdx: -1 });
-        if (list.length) list[0].featured = true;
         return list;
     }
 
@@ -180,10 +180,44 @@
         render(body);
     }
 
+    // Put tile `el` at position `idx` of `slot`. Moving a playing <video> pauses it,
+    // so a tile that moves gets its content re-attached (remote tracks replay).
+    function place(slot, el, idx) {
+        if (slot.children[idx] === el) return;
+        slot.insertBefore(el, slot.children[idx] || null);
+        el._content = null;
+    }
+
+    // Sizes for the active-speaker layouts, from the stage's current size.
+    function geometry(n) {
+        const stage = $('stage');
+        const cs = getComputedStyle(stage);
+        const W = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        const gap = 8;
+        const fs = document.fullscreenElement === $('stage').closest('.stage-card');
+        const availH = fs ? window.innerHeight - stage.getBoundingClientRect().top - 24 : window.innerHeight * 0.75;
+        const layout = state.ui.layout;
+        const t = Math.min(state.ui.tileMin, W * (layout === 'around' ? 0.4 : 1));
+        const thumbH = t * 9 / 16;
+        if (layout === 'around') {
+            let featW = Math.min(W - t - gap, availH * 16 / 9);
+            featW = Math.max(160, featW);
+            const featH = featW * 9 / 16;
+            const k = Math.max(1, Math.floor((featH + gap) / (thumbH + gap)));
+            return { featW, sideW: t, side: Math.min(k, n - 1) };
+        }
+        // Bottom keeps the strip on screen; Wrap just caps the speaker height.
+        const maxH = layout === 'bottom' ? availH - thumbH - gap : availH;
+        return { featW: Math.max(160, Math.min(W, maxH * 16 / 9)), sideW: 0, side: 0 };
+    }
+
     function renderStage() {
         const stage = $('stage');
         const ui = state.ui;
-        stage.className = 'stage ' + ui.layout + (ui.stats ? '' : ' hide-stats');
+        const featSlot = stage.querySelector('.feat');
+        const sideSlot = stage.querySelector('.side');
+        const belowSlot = stage.querySelector('.below');
+        stage.className = 'stage l-' + ui.layout + (ui.stats ? '' : ' hide-stats');
         stage.style.setProperty('--tile-min', ui.tileMin + 'px');
         stage.style.setProperty('--fit', ui.fit);
         const live = Live.status === 'live';
@@ -194,7 +228,12 @@
         stage.querySelectorAll('.empty').forEach(e => e.remove());
         if (!want.length) stage.insertAdjacentHTML('beforeend', '<div class="empty">No hosts</div>');
 
-        want.forEach(t => {
+        const speaker = ui.layout !== 'grid' && want.length > 1;
+        const g = speaker ? geometry(want.length) : { featW: 0, sideW: 0, side: 0 };
+        stage.style.setProperty('--feat-w', speaker ? Math.round(g.featW) + 'px' : '100%');
+        stage.style.setProperty('--side-w', g.sideW ? Math.round(g.sideW) + 'px' : '0px');
+
+        want.forEach((t, idx) => {
             let el = tiles.get(t.key);
             if (!el) {
                 el = document.createElement('div');
@@ -203,10 +242,10 @@
                 tiles.set(t.key, el);
             }
             el._t = t;
-            el.classList.toggle('featured', !!t.featured);
             el.querySelector('.label').textContent = `${t.label} · ${P.RESOLUTIONS[t.res].label}`;
-            stage.appendChild(el);
-
+            if (speaker && idx === 0) place(featSlot, el, 0);
+            else if (speaker && idx <= g.side) place(sideSlot, el, idx - 1);
+            else place(belowSlot, el, speaker ? idx - 1 - g.side : idx);
             if (live) {
                 const track = Live.viewer && Live.viewer.remotes.get(t.uid);
                 if (track) {
@@ -420,6 +459,23 @@
             console.log(text);
         }
     });
+
+    // Full screen (the stage card, so layout controls stay available)
+    const card = $('stage').closest('.stage-card');
+    $('fsBtn').addEventListener('click', () => {
+        if (document.fullscreenElement) document.exitFullscreen();
+        else if (card.requestFullscreen) card.requestFullscreen().catch(e => log('error', 'Full screen: ' + e.message));
+    });
+    document.addEventListener('fullscreenchange', () => {
+        $('fsBtn').textContent = document.fullscreenElement ? '✕ Exit full screen' : '⛶ Full screen';
+        renderStage();
+    });
+    // Re-fit the speaker layouts when the stage changes size.
+    let lastW = 0;
+    new ResizeObserver(entries => {
+        const w = Math.round(entries[0].contentRect.width);
+        if (w !== lastW) { lastW = w; renderStage(); }
+    }).observe($('stage'));
 
     Live.onChange = () => { renderConn(); renderHosts(); renderStage(); };
     Live.onLog = log;
