@@ -248,7 +248,7 @@
         Live.status = 'joining';
         changed();
         try {
-            root.AgoraRTC.setLogLevel(3);
+            //root.AgoraRTC.setLogLevel(3);
             const client = await makeClient(UID.viewer, 'audience', viewerLevel());
             const remotes = new Map();
             Live.viewer = { client, remotes };
