@@ -28,7 +28,7 @@ There is no build step. Tests: `node test/scenario.test.js`.
 - **Stage controls:** **15 / 30 fps** (default 30; applies to every host and the screen share, and switches live, so you can compare a lower resolution against a lower frame rate; frame rate doesn't change the aggregate tier), Fit or Fill, a tile-size slider, **Full screen** (Esc to exit; the layout controls stay visible), and a stats overlay. The overlay shows the source/sent/received resolution and the size the tile is drawn at, in CSS and device pixels.
 - **Status bar** (under the stage, and pinned to the bottom in full screen): the viewer's video-stream count, aggregate pixels, tier and total receive bitrate. Live, the aggregate uses the resolutions actually received, which is what's billed, and shows the configured figure next to it when they differ.
 - **Before joining**, the stage shows a local preview of the test patterns at their exact resolutions. **After joining**, it shows the real encoded streams the viewer receives.
-- **Skin:** *Plain* (the default) is neutral, so the UI doesn't affect how the video looks. *Agora* uses the agora.io design tokens (the same ones as Audience-Pricing-Calculator). *Cat* is warm ginger and cream, with paw prints and cat ears on the cards. The button cycles Plain → Agora → Cat. Skins never change the video itself.
+- **Skin:** *Plain* (the default) is neutral, so the UI doesn't affect how the video looks. *Agora* uses the agora.io design tokens (the same ones as Audience-Pricing-Calculator). *Cat* is warm ginger and cream, with paw prints and cat ears on the cards. *Gator* is swamp green with a scale pattern and teeth on the cards, and renames the page to *Resolution Aggre-gator*. The button cycles Plain → Agora → Cat → Gator. Skins never change the video itself.
 - **Copy summary** copies a plain-text breakdown you can paste into Slack or a doc.
 
 ### Video sources
@@ -55,7 +55,7 @@ App ID, plus an optional App Certificate. When a certificate is given, tokens ar
 
 ```
 index.html           page
-css/style.css        plain, agora and cat skins
+css/style.css        plain, agora, cat and gator skins
 js/pricing.js        tier engine (copied from Audience-Pricing-Calculator; keep in sync)
 js/scenario.js       presets + aggregate summary (no DOM)
 js/live.js           Agora Web SDK: test patterns, hosts, screen share, viewer

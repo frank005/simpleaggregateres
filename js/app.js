@@ -355,7 +355,10 @@
         $('tileSize').value = state.ui.tileMin;
         $('showStats').checked = state.ui.stats;
         const skin = document.documentElement.getAttribute('data-skin');
-        $('skinToggle').textContent = 'Skin: ' + ({ plain: 'Plain', agora: 'Agora', cat: 'Cat 🐱' }[skin] || 'Plain');
+        $('skinToggle').textContent = 'Skin: ' + ({ plain: 'Plain', agora: 'Agora', cat: 'Cat 🐱', gator: 'Gator 🐊' }[skin] || 'Plain');
+        const title = skin === 'gator' ? 'Resolution Aggre-gator' : 'Aggregate Resolution Tester';
+        document.querySelector('header.top h1').textContent = title;
+        document.title = title;
     }
 
     // ------------------------------------------------------------------
@@ -488,7 +491,7 @@
     $('showStats').addEventListener('change', e => { state.ui.stats = e.target.checked; save(); renderStage(); });
 
     $('skinToggle').addEventListener('click', () => {
-        const order = ['plain', 'agora', 'cat'];
+        const order = ['plain', 'agora', 'cat', 'gator'];
         const cur = order.indexOf(document.documentElement.getAttribute('data-skin'));
         const next = order[(cur + 1) % order.length];
         document.documentElement.setAttribute('data-skin', next);

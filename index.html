@@ -8,7 +8,7 @@
     <script>
         (function () {
             var s = localStorage.getItem('aggres-skin');
-            document.documentElement.setAttribute('data-skin', s === 'agora' || s === 'cat' ? s : 'plain');
+            document.documentElement.setAttribute('data-skin', s === 'agora' || s === 'cat' || s === 'gator' ? s : 'plain');
         })();
     </script>
     <link rel="stylesheet" href="css/style.css" />
@@ -23,7 +23,7 @@
                 <p class="sub">Change resolutions, see how the streams look and which aggregate-resolution tier each user falls into.</p>
             </div>
         </div>
-        <button type="button" id="skinToggle" class="btn ghost small" title="Switch skin: Plain → Agora → Cat"></button>
+        <button type="button" id="skinToggle" class="btn ghost small" title="Switch skin: Plain → Agora → Cat → Gator"></button>
     </header>
 
     <div class="layout">

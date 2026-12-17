@@ -3,6 +3,8 @@
  *   plain (default) – neutral greys, system font, nothing that competes with the video.
  *   agora           – agora.io design tokens (black canvas, #00c2ff, pill buttons),
  *                     the same tokens as Audience-Pricing-Calculator.
+ *   cat             – ginger + cream, paw prints, ears on every card.
+ *   gator           – swamp greens, scale pattern, teeth on every card ("Resolution Aggre-gator").
  */
 :root, [data-skin="plain"] {
     --bg: #f4f4f5;
@@ -111,6 +113,54 @@
 @keyframes cat-wiggle { 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
 [data-skin="cat"] .stage .empty::after { content: " 🐈 (just a cat)"; }
 @media (prefers-reduced-motion: reduce) { [data-skin="cat"] .btn.primary:hover { animation: none; } }
+
+/* ---------- Gator skin: swamp greens, scales, teeth on every card ---------- */
+[data-skin="gator"] {
+    --bg: #e6eedb;
+    --surface: #fbfdf6;
+    --surface-2: #eef4e3;
+    --ink: #1f2e1a;
+    --muted: #5f7356;
+    --line: #cfdcbd;
+    --line-strong: #a9bf8f;
+    --brand: #3e7b2f;
+    --brand-ink: #ffffff;
+    --input: #fbfdf6;
+    --stage-bg: #17241a;
+    --radius: 14px;
+    --radius-sm: 9px;
+    --pill: 999px;
+    --font: ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", system-ui, sans-serif;
+    --good: #4f9a3c;
+    --bad: #c8553d;
+
+    --t-audio: #9aa58c;
+    --t-hd: #5ba3a0;      /* swamp water */
+    --t-fullhd: #7fbf4d;  /* lily pad */
+    --t-2k: #d9b23a;      /* gator eye */
+    --t-2kplus: #c8553d;  /* open mouth */
+    accent-color: #3e7b2f;
+}
+[data-skin="gator"] body {
+    background-color: var(--bg);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='28' viewBox='0 0 48 28'%3E%3Cg fill='none' stroke='%233e7b2f' stroke-opacity='0.12' stroke-width='2'%3E%3Cpath d='M0 14 Q12 0 24 14 Q36 0 48 14'/%3E%3Cpath d='M-24 28 Q-12 14 0 28 Q12 14 24 28 Q36 14 48 28 Q60 14 72 28'/%3E%3C/g%3E%3C/svg%3E");
+}
+[data-skin="gator"] .brand::before { content: "🐊"; font-size: 30px; line-height: 1; display: inline-block; }
+[data-skin="gator"] .brand:hover::before { animation: gator-chomp .5s ease-in-out; }
+@keyframes gator-chomp { 30% { transform: scaleY(.75) rotate(-6deg); } 60% { transform: scaleY(1.05) rotate(3deg); } }
+[data-skin="gator"] .card { position: relative; box-shadow: 0 3px 0 var(--line); }
+/* a row of teeth along the top edge of every card */
+[data-skin="gator"] .card::before {
+    content: ""; position: absolute; top: -10px; left: 20px; right: 20px; height: 11px; pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='11' viewBox='0 0 16 11'%3E%3Cpath d='M1 11 L8 1 L15 11' fill='%23fffef4' stroke='%23a9bf8f' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") 0 0 / 16px 11px repeat-x;
+}
+[data-skin="gator"] .stage-card:fullscreen::before { display: none; }
+[data-skin="gator"] .side, [data-skin="gator"] .main { gap: 20px; }
+[data-skin="gator"] .btn.primary:hover:not(:disabled) { animation: gator-chomp .4s ease-in-out; }
+[data-skin="gator"] .stage .empty::after { content: " 🐊 (snap)"; }
+@media (prefers-reduced-motion: reduce) {
+    [data-skin="gator"] .btn.primary:hover, [data-skin="gator"] .brand:hover::before { animation: none; }
+}
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
